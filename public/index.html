@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>사진 분석기</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2e38;
+    --text: #e8e9ec;
+    --muted: #9aa0ac;
+    --accent: #7c9eff;
+    --accent-hover: #6a8bef;
+    --error: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+  main {
+    width: 100%;
+    max-width: 720px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin: 0 0 6px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 32px;
+    font-size: 0.95rem;
+  }
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: var(--panel);
+  }
+  #drop-zone.dragover {
+    border-color: var(--accent);
+    background: #1b2030;
+  }
+  #drop-zone p { margin: 0; color: var(--muted); }
+  #drop-zone strong { color: var(--text); }
+  #file-input { display: none; }
+  #preview-wrap {
+    margin-top: 20px;
+    display: none;
+  }
+  #preview-wrap img {
+    max-width: 100%;
+    max-height: 420px;
+    border-radius: 12px;
+    display: block;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+  }
+  #actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--accent);
+    color: #0a0c10;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary {
+    background: transparent;
+    color: var(--text);
+  }
+  button.secondary:hover { background: #1e222c; }
+  #result {
+    margin-top: 28px;
+    padding: 20px 22px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    display: none;
+  }
+  #status {
+    margin-top: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    display: none;
+  }
+  #status.error { color: var(--error); }
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>사진 분석기</h1>
+  <p class="sub">사진을 업로드하면 Claude가 내용, 분위기, 세부 사항을 분석해줍니다.</p>
+
+  <div id="drop-zone">
+    <p><strong>클릭</strong>하거나 사진을 이곳에 <strong>드래그 앤 드롭</strong>하세요</p>
+    <p style="margin-top:6px; font-size:0.85rem;">JPEG · PNG · GIF · WEBP</p>
+  </div>
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/gif,image/webp" />
+
+  <div id="preview-wrap">
+    <img id="preview-img" alt="업로드한 사진 미리보기" />
+    <div id="actions">
+      <button id="analyze-btn">분석하기</button>
+      <button id="reset-btn" class="secondary">다른 사진 선택</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div id="result"></div>
+</main>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const previewWrap = document.getElementById('preview-wrap');
+  const previewImg = document.getElementById('preview-img');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const statusEl = document.getElementById('status');
+  const resultEl = document.getElementById('result');
+
+  let currentDataUrl = null;
+
+  dropZone.addEventListener('click', () => fileInput.click());
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file) handleFile(file);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    currentDataUrl = null;
+    fileInput.value = '';
+    previewWrap.style.display = 'none';
+    dropZone.style.display = 'block';
+    resultEl.style.display = 'none';
+    statusEl.style.display = 'none';
+  });
+
+  function handleFile(file) {
+    if (!file.type.startsWith('image/')) {
+      showStatus('이미지 파일만 업로드할 수 있어요.', true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      currentDataUrl = reader.result;
+      previewImg.src = currentDataUrl;
+      dropZone.style.display = 'none';
+      previewWrap.style.display = 'block';
+      resultEl.style.display = 'none';
+      statusEl.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showStatus(message, isError) {
+    statusEl.textContent = message;
+    statusEl.className = isError ? 'error' : '';
+    statusEl.style.display = 'block';
+  }
+
+  analyzeBtn.addEventListener('click', async () => {
+    if (!currentDataUrl) return;
+
+    const [, mediaType, base64Data] = currentDataUrl.match(/^data:(.+);base64,(.+)$/) ?? [];
+    if (!mediaType || !base64Data) {
+      showStatus('이미지를 읽는 데 실패했습니다.', true);
+      return;
+    }
+
+    analyzeBtn.disabled = true;
+    resultEl.style.display = 'none';
+    statusEl.innerHTML = '<span class="spinner"></span>분석 중입니다...';
+    statusEl.className = '';
+    statusEl.style.display = 'block';
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64Data, mediaType }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showStatus(data.error || '분석에 실패했습니다.', true);
+        return;
+      }
+
+      statusEl.style.display = 'none';
+      resultEl.textContent = data.analysis;
+      resultEl.style.display = 'block';
+    } catch (err) {
+      showStatus('서버에 연결할 수 없습니다.', true);
+    } finally {
+      analyzeBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
