@@ -36,9 +36,52 @@
   }
   p.sub {
     color: var(--muted);
-    margin: 0 0 32px;
+    margin: 0 0 28px;
     font-size: 0.95rem;
   }
+
+  /* API key panel */
+  #key-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+    font-size: 0.88rem;
+  }
+  #key-panel.hidden { display: none; }
+  #key-panel label {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  #key-row {
+    display: flex;
+    gap: 8px;
+  }
+  #key-input {
+    flex: 1;
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 0.9rem;
+    font-family: monospace;
+  }
+  #key-status {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  #key-status.saved { color: #8fd19e; }
+  #key-note {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
   #drop-zone {
     border: 2px dashed var(--border);
     border-radius: 14px;
@@ -126,7 +169,21 @@
 <body>
 <main>
   <h1>사진 분석기</h1>
-  <p class="sub">사진을 업로드하면 Claude가 내용, 분위기, 세부 사항을 분석해줍니다.</p>
+  <p class="sub">사진을 업로드하면 Claude가 내용, 분위기, 세부 사항을 분석해줍니다. (서버 없이 브라우저에서 바로 동작합니다)</p>
+
+  <div id="key-panel">
+    <label for="key-input">Anthropic API 키 (브라우저에만 저장되며 외부로 전송되지 않습니다)</label>
+    <div id="key-row">
+      <input type="password" id="key-input" placeholder="sk-ant-..." autocomplete="off" />
+      <button id="save-key-btn">저장</button>
+    </div>
+    <div id="key-status"></div>
+    <div id="key-note">
+      키는 이 브라우저의 localStorage에만 저장되고, Anthropic API로만 직접 전송됩니다.
+      개인용/포트폴리오 데모용으로만 사용하고, 이 파일을 그대로 공개 배포하지 마세요 (API 키가 클라이언트 코드에서 그대로 사용됩니다).
+      키가 없다면 <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>에서 발급받으세요.
+    </div>
+  </div>
 
   <div id="drop-zone">
     <p><strong>클릭</strong>하거나 사진을 이곳에 <strong>드래그 앤 드롭</strong>하세요</p>
@@ -147,6 +204,12 @@
 </main>
 
 <script>
+  const KEY_STORAGE = 'photoAnalyzer.anthropicApiKey';
+
+  const keyInput = document.getElementById('key-input');
+  const saveKeyBtn = document.getElementById('save-key-btn');
+  const keyStatus = document.getElementById('key-status');
+
   const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('file-input');
   const previewWrap = document.getElementById('preview-wrap');
@@ -158,6 +221,32 @@
 
   let currentDataUrl = null;
 
+  // --- API key handling ---
+  function loadKey() {
+    const saved = localStorage.getItem(KEY_STORAGE);
+    if (saved) {
+      keyInput.value = saved;
+      keyStatus.textContent = '저장된 키를 불러왔습니다.';
+      keyStatus.className = 'saved';
+    }
+  }
+
+  saveKeyBtn.addEventListener('click', () => {
+    const value = keyInput.value.trim();
+    if (!value) {
+      localStorage.removeItem(KEY_STORAGE);
+      keyStatus.textContent = '키를 저장하지 않았습니다.';
+      keyStatus.className = '';
+      return;
+    }
+    localStorage.setItem(KEY_STORAGE, value);
+    keyStatus.textContent = '키가 저장되었습니다.';
+    keyStatus.className = 'saved';
+  });
+
+  loadKey();
+
+  // --- File handling ---
   dropZone.addEventListener('click', () => fileInput.click());
 
   dropZone.addEventListener('dragover', (e) => {
@@ -209,8 +298,15 @@
     statusEl.style.display = 'block';
   }
 
+  // --- Analysis (direct browser call to the Anthropic API) ---
   analyzeBtn.addEventListener('click', async () => {
     if (!currentDataUrl) return;
+
+    const apiKey = localStorage.getItem(KEY_STORAGE);
+    if (!apiKey) {
+      showStatus('먼저 위에서 Anthropic API 키를 저장해주세요.', true);
+      return;
+    }
 
     const [, mediaType, base64Data] = currentDataUrl.match(/^data:(.+);base64,(.+)$/) ?? [];
     if (!mediaType || !base64Data) {
@@ -225,23 +321,60 @@
     statusEl.style.display = 'block';
 
     try {
-      const res = await fetch('/api/analyze', {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64Data, mediaType }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-5',
+          max_tokens: 1500,
+          output_config: { effort: 'low' },
+          messages: [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  source: { type: 'base64', media_type: mediaType, data: base64Data },
+                },
+                {
+                  type: 'text',
+                  text: [
+                    '이 사진을 자세히 분석해줘. 아래 항목을 한국어로, 마크다운 소제목(##) 없이 자연스러운 문단과 목록으로 정리해줘:',
+                    '- 사진에 무엇이 보이는지 (주요 사물, 인물, 장면)',
+                    '- 분위기/톤, 조명, 색감',
+                    '- 눈에 띄는 세부 사항이나 흥미로운 점',
+                    '- 추정되는 촬영 장소나 상황 (확실하지 않으면 추측이라고 밝혀줘)',
+                  ].join('\n'),
+                },
+              ],
+            },
+          ],
+        }),
       });
+
       const data = await res.json();
 
       if (!res.ok) {
-        showStatus(data.error || '분석에 실패했습니다.', true);
+        showStatus(data?.error?.message || `분석에 실패했습니다. (HTTP ${res.status})`, true);
         return;
       }
 
+      if (data.stop_reason === 'refusal') {
+        showStatus('안전 정책에 따라 이 이미지는 분석할 수 없습니다.', true);
+        return;
+      }
+
+      const text = data.content?.find((block) => block.type === 'text')?.text ?? '(응답이 비어 있습니다)';
       statusEl.style.display = 'none';
-      resultEl.textContent = data.analysis;
+      resultEl.textContent = text;
       resultEl.style.display = 'block';
     } catch (err) {
-      showStatus('서버에 연결할 수 없습니다.', true);
+      showStatus('요청 중 오류가 발생했습니다: ' + err.message, true);
     } finally {
       analyzeBtn.disabled = false;
     }

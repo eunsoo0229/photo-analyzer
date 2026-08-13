@@ -1,43 +1,24 @@
 # 사진 분석기 (Photo Analyzer)
 
-업로드한 사진을 Claude(Claude Opus 5)가 분석해서 내용, 분위기, 세부 사항을 한국어로 설명해주는 간단한 웹앱입니다.
-
-## 실행 방법
-
-1. 의존성 설치
-
-   ```bash
-   npm install
-   ```
-
-2. Anthropic API 키 설정
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   `.env` 파일을 열어 `ANTHROPIC_API_KEY`에 본인의 Anthropic API 키를 입력하세요.
-   키가 없다면 https://console.anthropic.com 에서 발급받을 수 있습니다.
-
-3. 서버 실행
-
-   ```bash
-   npm start
-   ```
-
-4. 브라우저에서 http://localhost:3000 접속
+`index.html` 파일 하나로만 동작하는 사진 분석 웹앱입니다. 서버나 빌드 과정 없이, 브라우저에서 Claude(Claude Opus 5)의 API를 직접 호출해서 사진의 내용, 분위기, 세부 사항을 한국어로 분석합니다.
 
 ## 사용 방법
 
-- 사진을 드래그 앤 드롭하거나 클릭해서 선택합니다 (JPEG, PNG, GIF, WEBP 지원).
-- "분석하기" 버튼을 누르면 서버가 이미지를 Claude에게 전달하고, 결과를 화면에 표시합니다.
+1. `index.html` 파일을 더블클릭해서 브라우저로 엽니다 (설치나 서버 실행이 필요 없습니다).
+2. 상단의 API 키 입력창에 Anthropic API 키를 입력하고 "저장"을 누릅니다.
+   - 키가 없다면 https://console.anthropic.com 에서 발급받으세요.
+   - 키는 브라우저의 `localStorage`에만 저장되고, `api.anthropic.com`으로만 직접 전송됩니다.
+3. 사진을 드래그 앤 드롭하거나 클릭해서 선택합니다 (JPEG, PNG, GIF, WEBP 지원).
+4. "분석하기"를 누르면 결과가 화면에 표시됩니다.
+
+## ⚠️ 보안 주의사항
+
+이 방식은 **개인 사용 / 포트폴리오 데모용**입니다. API 키가 브라우저(클라이언트) 코드에서 직접 사용되므로:
+
+- 이 파일과 브라우저의 localStorage에 저장된 키를 다른 사람과 공유하지 마세요.
+- GitHub Pages 등 공개된 곳에 이 파일을 그대로 배포하지 마세요 — 누구나 개발자 도구로 요청을 가로채 키를 알아낼 수 있습니다.
+- 여러 사람이 쓰는 서비스로 만들려면 API 키를 서버 쪽에 두는 구조(백엔드 경유)가 필요합니다.
 
 ## 구조
 
-- `server.js` — Express 서버. `/api/analyze` 엔드포인트에서 이미지를 받아 Anthropic API(Claude Opus 5, vision)에 전달하고 분석 결과를 반환합니다.
-- `public/index.html` — 업로드 UI 및 결과 표시 페이지 (별도 빌드 과정 없이 정적으로 서빙됩니다).
-
-## 참고
-
-- 이미지는 서버를 거쳐 Anthropic API로 전송되며, 별도로 저장되지 않습니다.
-- 요청 본문 크기 제한은 15MB입니다 (base64 인코딩 기준).
+- `index.html` — 업로드 UI, API 키 저장, Anthropic API(`https://api.anthropic.com/v1/messages`) 직접 호출까지 전부 포함된 단일 파일입니다.
