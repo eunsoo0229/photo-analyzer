@@ -28,7 +28,7 @@
   }
   main {
     width: 100%;
-    max-width: 720px;
+    max-width: 760px;
   }
   h1 {
     font-size: 1.6rem;
@@ -39,49 +39,6 @@
     margin: 0 0 28px;
     font-size: 0.95rem;
   }
-
-  /* API key panel */
-  #key-panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 18px;
-    margin-bottom: 24px;
-    font-size: 0.88rem;
-  }
-  #key-panel.hidden { display: none; }
-  #key-panel label {
-    display: block;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  #key-row {
-    display: flex;
-    gap: 8px;
-  }
-  #key-input {
-    flex: 1;
-    background: #0d0f13;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 9px 12px;
-    font-size: 0.9rem;
-    font-family: monospace;
-  }
-  #key-status {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 0.82rem;
-  }
-  #key-status.saved { color: #8fd19e; }
-  #key-note {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 0.78rem;
-    line-height: 1.5;
-  }
-
   #drop-zone {
     border: 2px dashed var(--border);
     border-radius: 14px;
@@ -101,13 +58,13 @@
   #preview-wrap {
     margin-top: 20px;
     display: none;
+    text-align: center;
   }
-  #preview-wrap img {
+  #photo-canvas {
     max-width: 100%;
-    max-height: 420px;
+    max-height: 460px;
     border-radius: 12px;
-    display: block;
-    margin: 0 auto;
+    display: inline-block;
     border: 1px solid var(--border);
   }
   #actions {
@@ -134,16 +91,6 @@
     color: var(--text);
   }
   button.secondary:hover { background: #1e222c; }
-  #result {
-    margin-top: 28px;
-    padding: 20px 22px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    display: none;
-  }
   #status {
     margin-top: 16px;
     text-align: center;
@@ -164,26 +111,69 @@
     margin-right: 8px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  #result {
+    margin-top: 28px;
+    display: none;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 1rem;
+    margin: 0 0 12px;
+    color: var(--text);
+  }
+  .card p { margin: 0; line-height: 1.7; }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag {
+    background: #1e2330;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag .score { color: var(--muted); font-size: 0.78rem; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row span:first-child { color: var(--muted); }
+  .swatches { display: flex; gap: 8px; margin-top: 10px; }
+  .swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  #footnote {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-align: center;
+    line-height: 1.6;
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>사진 분석기</h1>
-  <p class="sub">사진을 업로드하면 Claude가 내용, 분위기, 세부 사항을 분석해줍니다. (서버 없이 브라우저에서 바로 동작합니다)</p>
-
-  <div id="key-panel">
-    <label for="key-input">Anthropic API 키 (브라우저에만 저장되며 외부로 전송되지 않습니다)</label>
-    <div id="key-row">
-      <input type="password" id="key-input" placeholder="sk-ant-..." autocomplete="off" />
-      <button id="save-key-btn">저장</button>
-    </div>
-    <div id="key-status"></div>
-    <div id="key-note">
-      키는 이 브라우저의 localStorage에만 저장되고, Anthropic API로만 직접 전송됩니다.
-      개인용/포트폴리오 데모용으로만 사용하고, 이 파일을 그대로 공개 배포하지 마세요 (API 키가 클라이언트 코드에서 그대로 사용됩니다).
-      키가 없다면 <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>에서 발급받으세요.
-    </div>
-  </div>
+  <p class="sub">사진을 업로드하면 브라우저에서 바로 사물을 인식하고, 색감/밝기를 분석합니다. API 키나 서버, 비용이 전혀 필요 없습니다.</p>
 
   <div id="drop-zone">
     <p><strong>클릭</strong>하거나 사진을 이곳에 <strong>드래그 앤 드롭</strong>하세요</p>
@@ -192,7 +182,8 @@
   <input type="file" id="file-input" accept="image/jpeg,image/png,image/gif,image/webp" />
 
   <div id="preview-wrap">
-    <img id="preview-img" alt="업로드한 사진 미리보기" />
+    <img id="source-img" alt="" crossorigin="anonymous" style="display:none" />
+    <canvas id="photo-canvas"></canvas>
     <div id="actions">
       <button id="analyze-btn">분석하기</button>
       <button id="reset-btn" class="secondary">다른 사진 선택</button>
@@ -200,59 +191,85 @@
   </div>
 
   <div id="status"></div>
-  <div id="result"></div>
+
+  <div id="result">
+    <div class="card" id="objects-card">
+      <h2>인식된 사물</h2>
+      <div id="objects-summary" style="margin-bottom:10px; color: var(--muted); font-size:0.9rem;"></div>
+      <div class="tag-list" id="objects-list"></div>
+    </div>
+    <div class="card" id="stats-card">
+      <h2>색감 / 밝기</h2>
+      <div class="stat-row"><span>평균 밝기</span><span id="stat-brightness"></span></div>
+      <div class="stat-row"><span>대비(Contrast)</span><span id="stat-contrast"></span></div>
+      <div class="stat-row"><span>해상도</span><span id="stat-resolution"></span></div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+  </div>
+
+  <p id="footnote">
+    사물 인식은 <a href="https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd" target="_blank" rel="noopener">TensorFlow.js (COCO-SSD)</a> 오픈소스 모델을 브라우저에서 직접 실행합니다.
+    이미지는 어디에도 전송되지 않고 이 기기 안에서만 처리됩니다. 첫 분석 시 모델 파일(약 20MB)을 한 번 내려받습니다.
+  </p>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script>
-  const KEY_STORAGE = 'photoAnalyzer.anthropicApiKey';
+  const KOREAN_LABELS = {
+    person: ['사람', '명'], bicycle: ['자전거', '대'], car: ['자동차', '대'], motorcycle: ['오토바이', '대'],
+    airplane: ['비행기', '대'], bus: ['버스', '대'], train: ['기차', '대'], truck: ['트럭', '대'],
+    boat: ['보트', '대'], 'traffic light': ['신호등', '개'], 'fire hydrant': ['소화전', '개'],
+    'stop sign': ['정지 표지판', '개'], 'parking meter': ['주차 요금 정산기', '개'], bench: ['벤치', '개'],
+    bird: ['새', '마리'], cat: ['고양이', '마리'], dog: ['강아지', '마리'], horse: ['말', '마리'],
+    sheep: ['양', '마리'], cow: ['소', '마리'], elephant: ['코끼리', '마리'], bear: ['곰', '마리'],
+    zebra: ['얼룩말', '마리'], giraffe: ['기린', '마리'], backpack: ['배낭', '개'], umbrella: ['우산', '개'],
+    handbag: ['가방', '개'], tie: ['넥타이', '개'], suitcase: ['캐리어', '개'], frisbee: ['프리스비', '개'],
+    skis: ['스키', '개'], snowboard: ['스노보드', '개'], 'sports ball': ['공', '개'], kite: ['연', '개'],
+    'baseball bat': ['야구 배트', '개'], 'baseball glove': ['야구 글러브', '개'], skateboard: ['스케이트보드', '개'],
+    surfboard: ['서핑보드', '개'], 'tennis racket': ['테니스 라켓', '개'], bottle: ['병', '개'],
+    'wine glass': ['와인잔', '개'], cup: ['컵', '개'], fork: ['포크', '개'], knife: ['칼', '개'],
+    spoon: ['숟가락', '개'], bowl: ['그릇', '개'], banana: ['바나나', '개'], apple: ['사과', '개'],
+    sandwich: ['샌드위치', '개'], orange: ['오렌지', '개'], broccoli: ['브로콜리', '개'], carrot: ['당근', '개'],
+    'hot dog': ['핫도그', '개'], pizza: ['피자', '개'], donut: ['도넛', '개'], cake: ['케이크', '개'],
+    chair: ['의자', '개'], couch: ['소파', '개'], 'potted plant': ['화분', '개'], bed: ['침대', '개'],
+    'dining table': ['식탁', '개'], toilet: ['화장실', '개'], tv: ['TV', '대'], laptop: ['노트북', '대'],
+    mouse: ['마우스', '개'], remote: ['리모컨', '개'], keyboard: ['키보드', '개'], 'cell phone': ['휴대폰', '개'],
+    microwave: ['전자레인지', '개'], oven: ['오븐', '개'], toaster: ['토스터', '개'], sink: ['싱크대', '개'],
+    refrigerator: ['냉장고', '개'], book: ['책', '권'], clock: ['시계', '개'], vase: ['꽃병', '개'],
+    scissors: ['가위', '개'], 'teddy bear': ['테디베어', '개'], 'hair drier': ['헤어드라이어', '개'],
+    toothbrush: ['칫솔', '개'],
+  };
 
-  const keyInput = document.getElementById('key-input');
-  const saveKeyBtn = document.getElementById('save-key-btn');
-  const keyStatus = document.getElementById('key-status');
+  const BOX_COLORS = ['#7c9eff', '#8fd19e', '#ffb86c', '#ff6b6b', '#c792ea', '#66d9ef'];
 
   const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('file-input');
   const previewWrap = document.getElementById('preview-wrap');
-  const previewImg = document.getElementById('preview-img');
+  const sourceImg = document.getElementById('source-img');
+  const photoCanvas = document.getElementById('photo-canvas');
   const analyzeBtn = document.getElementById('analyze-btn');
   const resetBtn = document.getElementById('reset-btn');
   const statusEl = document.getElementById('status');
   const resultEl = document.getElementById('result');
+  const objectsList = document.getElementById('objects-list');
+  const objectsSummary = document.getElementById('objects-summary');
+  const swatchesEl = document.getElementById('swatches');
 
-  let currentDataUrl = null;
+  let model = null;
+  let modelLoadingPromise = null;
 
-  // --- API key handling ---
-  function loadKey() {
-    const saved = localStorage.getItem(KEY_STORAGE);
-    if (saved) {
-      keyInput.value = saved;
-      keyStatus.textContent = '저장된 키를 불러왔습니다.';
-      keyStatus.className = 'saved';
+  function loadModel() {
+    if (!modelLoadingPromise) {
+      modelLoadingPromise = cocoSsd.load().then((m) => { model = m; return m; });
     }
+    return modelLoadingPromise;
   }
+  // Start loading in the background as soon as the page is ready.
+  window.addEventListener('DOMContentLoaded', () => loadModel().catch(() => {}));
 
-  saveKeyBtn.addEventListener('click', () => {
-    const value = keyInput.value.trim();
-    if (!value) {
-      localStorage.removeItem(KEY_STORAGE);
-      keyStatus.textContent = '키를 저장하지 않았습니다.';
-      keyStatus.className = '';
-      return;
-    }
-    localStorage.setItem(KEY_STORAGE, value);
-    keyStatus.textContent = '키가 저장되었습니다.';
-    keyStatus.className = 'saved';
-  });
-
-  loadKey();
-
-  // --- File handling ---
   dropZone.addEventListener('click', () => fileInput.click());
-
-  dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('dragover');
-  });
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
   dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
   dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -260,14 +277,12 @@
     const file = e.dataTransfer.files?.[0];
     if (file) handleFile(file);
   });
-
   fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     if (file) handleFile(file);
   });
 
   resetBtn.addEventListener('click', () => {
-    currentDataUrl = null;
     fileInput.value = '';
     previewWrap.style.display = 'none';
     dropZone.style.display = 'block';
@@ -282,99 +297,166 @@
     }
     const reader = new FileReader();
     reader.onload = () => {
-      currentDataUrl = reader.result;
-      previewImg.src = currentDataUrl;
-      dropZone.style.display = 'none';
-      previewWrap.style.display = 'block';
-      resultEl.style.display = 'none';
-      statusEl.style.display = 'none';
+      sourceImg.onload = () => {
+        dropZone.style.display = 'none';
+        previewWrap.style.display = 'block';
+        resultEl.style.display = 'none';
+        statusEl.style.display = 'none';
+        drawPhoto();
+      };
+      sourceImg.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
 
+  function drawPhoto() {
+    photoCanvas.width = sourceImg.naturalWidth;
+    photoCanvas.height = sourceImg.naturalHeight;
+    const ctx = photoCanvas.getContext('2d');
+    ctx.drawImage(sourceImg, 0, 0);
+  }
+
   function showStatus(message, isError) {
-    statusEl.textContent = message;
+    statusEl.innerHTML = message;
     statusEl.className = isError ? 'error' : '';
     statusEl.style.display = 'block';
   }
 
-  // --- Analysis (direct browser call to the Anthropic API) ---
-  analyzeBtn.addEventListener('click', async () => {
-    if (!currentDataUrl) return;
+  function labelFor(className) {
+    return KOREAN_LABELS[className] || [className, '개'];
+  }
 
-    const apiKey = localStorage.getItem(KEY_STORAGE);
-    if (!apiKey) {
-      showStatus('먼저 위에서 Anthropic API 키를 저장해주세요.', true);
+  function drawDetections(predictions) {
+    drawPhoto(); // redraw the photo first, then draw boxes on top of it in the same canvas
+    const ctx = photoCanvas.getContext('2d');
+    const scale = Math.max(1, photoCanvas.width / 480);
+    predictions.forEach((pred, i) => {
+      const [x, y, w, h] = pred.bbox;
+      const color = BOX_COLORS[i % BOX_COLORS.length];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3 * scale;
+      ctx.strokeRect(x, y, w, h);
+
+      const [koLabel] = labelFor(pred.class);
+      const text = `${koLabel} ${Math.round(pred.score * 100)}%`;
+      ctx.font = `${14 * scale}px -apple-system, sans-serif`;
+      const textWidth = ctx.measureText(text).width;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, Math.max(0, y - 20 * scale), textWidth + 12 * scale, 20 * scale);
+      ctx.fillStyle = '#0a0c10';
+      ctx.fillText(text, x + 6 * scale, Math.max(14 * scale, y - 5 * scale));
+    });
+  }
+
+  function renderObjects(predictions) {
+    objectsList.innerHTML = '';
+    if (predictions.length === 0) {
+      objectsSummary.textContent = '뚜렷하게 인식된 사물이 없습니다. 사물이 더 크게 나온 사진으로 시도해보세요.';
       return;
     }
 
-    const [, mediaType, base64Data] = currentDataUrl.match(/^data:(.+);base64,(.+)$/) ?? [];
-    if (!mediaType || !base64Data) {
-      showStatus('이미지를 읽는 데 실패했습니다.', true);
-      return;
+    const counts = {};
+    predictions.forEach((p) => {
+      counts[p.class] = (counts[p.class] || 0) + 1;
+    });
+    const summaryParts = Object.entries(counts).map(([cls, count]) => {
+      const [koLabel, unit] = labelFor(cls);
+      return `${koLabel} ${count}${unit}`;
+    });
+    objectsSummary.textContent = `이 사진에서 발견된 사물: ${summaryParts.join(', ')}`;
+
+    predictions
+      .slice()
+      .sort((a, b) => b.score - a.score)
+      .forEach((p) => {
+        const [koLabel] = labelFor(p.class);
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.innerHTML = `${koLabel} <span class="score">${Math.round(p.score * 100)}%</span>`;
+        objectsList.appendChild(tag);
+      });
+  }
+
+  function analyzeColors() {
+    const canvas = document.createElement('canvas');
+    const w = 100, h = Math.round((sourceImg.naturalHeight / sourceImg.naturalWidth) * 100) || 100;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sourceImg, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+
+    let sum = 0, min = 255, max = 0;
+    const buckets = {};
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      sum += lum;
+      if (lum < min) min = lum;
+      if (lum > max) max = lum;
+
+      const key = `${Math.round(r / 32) * 32},${Math.round(g / 32) * 32},${Math.round(b / 32) * 32}`;
+      buckets[key] = (buckets[key] || 0) + 1;
     }
+    const pixelCount = data.length / 4;
+    const avgBrightness = sum / pixelCount;
+    const contrast = max - min;
 
-    analyzeBtn.disabled = true;
-    resultEl.style.display = 'none';
-    statusEl.innerHTML = '<span class="spinner"></span>분석 중입니다...';
-    statusEl.className = '';
-    statusEl.style.display = 'block';
-
-    try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
-          model: 'claude-opus-5',
-          max_tokens: 1500,
-          output_config: { effort: 'low' },
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  source: { type: 'base64', media_type: mediaType, data: base64Data },
-                },
-                {
-                  type: 'text',
-                  text: [
-                    '이 사진을 자세히 분석해줘. 아래 항목을 한국어로, 마크다운 소제목(##) 없이 자연스러운 문단과 목록으로 정리해줘:',
-                    '- 사진에 무엇이 보이는지 (주요 사물, 인물, 장면)',
-                    '- 분위기/톤, 조명, 색감',
-                    '- 눈에 띄는 세부 사항이나 흥미로운 점',
-                    '- 추정되는 촬영 장소나 상황 (확실하지 않으면 추측이라고 밝혀줘)',
-                  ].join('\n'),
-                },
-              ],
-            },
-          ],
-        }),
+    const topColors = Object.entries(buckets)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([key]) => {
+        const [r, g, b] = key.split(',').map(Number);
+        return `rgb(${r}, ${g}, ${b})`;
       });
 
-      const data = await res.json();
+    return { avgBrightness, contrast, topColors };
+  }
 
-      if (!res.ok) {
-        showStatus(data?.error?.message || `분석에 실패했습니다. (HTTP ${res.status})`, true);
-        return;
-      }
+  function brightnessLabel(v) {
+    if (v < 70) return '어두움';
+    if (v < 150) return '보통';
+    return '밝음';
+  }
 
-      if (data.stop_reason === 'refusal') {
-        showStatus('안전 정책에 따라 이 이미지는 분석할 수 없습니다.', true);
-        return;
-      }
+  function contrastLabel(v) {
+    if (v < 60) return '낮음 (평탄한 톤)';
+    if (v < 140) return '보통';
+    return '높음 (선명한 대비)';
+  }
 
-      const text = data.content?.find((block) => block.type === 'text')?.text ?? '(응답이 비어 있습니다)';
+  analyzeBtn.addEventListener('click', async () => {
+    analyzeBtn.disabled = true;
+    resultEl.style.display = 'none';
+    showStatus('<span class="spinner"></span>모델을 불러오고 사진을 분석하는 중입니다...', false);
+
+    try {
+      await loadModel();
+      const predictions = await model.detect(sourceImg);
+
+      drawDetections(predictions);
+      renderObjects(predictions);
+
+      const { avgBrightness, contrast, topColors } = analyzeColors();
+      document.getElementById('stat-brightness').textContent =
+        `${brightnessLabel(avgBrightness)} (${Math.round(avgBrightness)}/255)`;
+      document.getElementById('stat-contrast').textContent = contrastLabel(contrast);
+      document.getElementById('stat-resolution').textContent =
+        `${sourceImg.naturalWidth} × ${sourceImg.naturalHeight}px`;
+
+      swatchesEl.innerHTML = '';
+      topColors.forEach((color) => {
+        const sw = document.createElement('div');
+        sw.className = 'swatch';
+        sw.style.background = color;
+        sw.title = color;
+        swatchesEl.appendChild(sw);
+      });
+
       statusEl.style.display = 'none';
-      resultEl.textContent = text;
       resultEl.style.display = 'block';
     } catch (err) {
-      showStatus('요청 중 오류가 발생했습니다: ' + err.message, true);
+      showStatus('분석 중 오류가 발생했습니다: ' + err.message, true);
     } finally {
       analyzeBtn.disabled = false;
     }
